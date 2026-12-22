@@ -1,10 +1,10 @@
 # Random-Forests
 
-JavaScript implementation of Random Forests (`lib/randomforest.js`) for binary classification, paired with an interactive 2D browser demo (`demo/index.html`).
+A small JavaScript Random Forest implementation (`lib/randomforest.js`) for binary classification, along with a 2D canvas demo (`demo/index.html`).
 
-## Overview
+## Usage
 
-`forestjs` exposes `RandomForest` and `DecisionTree` for binary labels (`-1` and `1`).
+`forestjs` exposes `RandomForest` and `DecisionTree` for binary labels (`-1` and `1`):
 
 ```js
 var rf = new forestjs.RandomForest();
@@ -19,11 +19,11 @@ var prob = rf.predictOne(sample); // probability of label 1 in [0, 1]
 var probs = rf.predict(samples);
 ```
 
-Custom weak learners can also be passed via `options.trainFun` and `options.testFun`.
+You can also plug in your own weak learners through `options.trainFun` and `options.testFun`.
 
-## Demo
+## Browser demo
 
-Open `demo/index.html` in a browser to place 2D points and inspect the decision boundary interactively (uses jQuery UI and Andrej Karpathy's `notpygamejs` canvas helper).
+Open `demo/index.html` in a browser to drop 2D points onto a canvas and watch the decision boundary update live. It uses jQuery UI and Andrej Karpathy's `notpygamejs` canvas helper.
 
 ## License
 
