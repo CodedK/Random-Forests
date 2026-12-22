@@ -1,0 +1,30 @@
+{
+  "name": "random-forests-js",
+  "version": "2.0.0",
+  "description": "Zero-dependency JavaScript Random Forest engine for binary classification with interactive 2D visualization lab and SVG diagnostics.",
+  "main": "lib/randomforest.js",
+  "types": "lib/randomforest.d.ts",
+  "scripts": {
+    "test": "node --test test/randomforest.test.js",
+    "generate:assets": "node scripts/generate-assets.js",
+    "demo": "node scripts/serve-demo.js"
+  },
+  "keywords": [
+    "random-forest",
+    "decision-tree",
+    "machine-learning",
+    "classification",
+    "oblique-trees",
+    "visualization",
+    "javascript"
+  ],
+  "author": "Panos Kal.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/CodedK/Random-Forests.git"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
