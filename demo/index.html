@@ -1,243 +1,347 @@
-<html>
+<!DOCTYPE html>
+<html lang="en">
 <head>
-	<title>SVMJS Decision Trees in Javascript</title>
-	<link type="text/css" href="./jqueryui/css/ui-lightness/jquery-ui-1.8.21.custom.css" rel="Stylesheet" />
-	<script type="text/javascript" src="./jqueryui/js/jquery-1.7.2.min.js"></script>
-	<script type="text/javascript" src="./jqueryui/js/jquery-ui-1.8.21.custom.min.js"></script>
-	<script src="./npg_include/npgmain.js"></script>
-	<script src="../lib/randomforest.js"></script>
-	<script type="text/javascript">
-
-		/*
-		This demo includes npg library (notpygamejs) that I wrote a while ago. It can
-		be found on my Github page (https://github.com/karpathy/notpygamejs). It's a
-		quick and dirty canvas wrapper that has some helped functions I use often.
-		It's main use is to contain a main loop and expose methods update(), draw(),
-		as well as some events keyUp(), mouseClick() etc.
-		*/
-
-		var N= 10; //number of data points
-		var data = new Array(N);
-		var labels= new Array(N);
-		var tree= new forestjs.RandomForest();
-		var dirty= true;
-		var ss= 50.0; // scaling factor for drawing
-		var density= 10; // density of drawing. Decrease for higher resolution (but slower)
-		var avgerr= 0;
-		var drawSoft = true;
-		var options = {};
-		options.type = 1;
-
-		function myinit(){
-
-			data[0]=[-0.4326  ,  1.1909 ];
-			data[1]= [1.5, 3.0];
-			data[2]=[0.1253 , -0.0376   ];
-			data[3]=[0.2877 ,   0.3273  ];
-			data[4]=[-1.1465 ,   0.1746 ];
-			data[5]=[1.8133 ,   2.1139  ];
-			data[6]=[2.7258 ,   3.0668  ];
-			data[7]=[1.4117 ,   2.0593  ];
-			data[8]=[4.1832 ,   1.9044  ];
-			data[9]=[1.8636 ,   1.1677  ];
-
-			labels[0]= 1;
-			labels[1]= 1;
-			labels[2]= 1;
-			labels[3]= 1;
-			labels[4]= 1;
-			labels[5]= -1;
-			labels[6]= -1;
-			labels[7]= -1;
-			labels[8]= -1;
-			labels[9]= -1;
-
-			data[10]=[-0.5 ,   -0.5  ];
-			labels[10]= -1;
-			data[11]=[1.0 ,   2.0 ];
-			labels[11]= 1;
-			data[12]=[1.0 ,   -1.0 ];
-			labels[12]= 1;
-
-			N= data.length;
-
-			retrain();
-		}
-
-		function retrain(){
-			tree.train(data, labels, options);
-			dirty= true;
-		}
-
-		function update(){
-		}
-
-		function draw(){
-				if(!dirty) return;
-
-				ctx.clearRect(0,0,WIDTH,HEIGHT);
-
-				// draw decisions in the grid
-				for(var x=0.0; x<=WIDTH; x+= density) {
-					for(var y=0.0; y<=HEIGHT; y+= density) {
-
-						var dec= tree.predictOne([(x-WIDTH/2)/ss, (y-HEIGHT/2)/ss]);
-
-						if(!drawSoft) {
-								if(dec > 0.5) ctx.fillStyle = 'rgb(150,250,150)';
-								else ctx.fillStyle = 'rgb(250,150,150)';
-						} else {
-								var ri= 250*(1-dec) + 150*dec;
-								var gi= 250*dec + 150*(1-dec);
-								ctx.fillStyle = 'rgb('+Math.floor(ri)+','+Math.floor(gi)+',150)';
-						}
-
-						ctx.fillRect(x-density/2-1, y-density-1, density+2, density+2);
-					}
-				}
-
-				// draw axes
-				ctx.beginPath();
-				ctx.strokeStyle = 'rgb(50,50,50)';
-				ctx.lineWidth = 1;
-				ctx.moveTo(0, HEIGHT/2);
-				ctx.lineTo(WIDTH, HEIGHT/2);
-				ctx.moveTo(WIDTH/2, 0);
-				ctx.lineTo(WIDTH/2, HEIGHT);
-				ctx.stroke();
-
-				// draw datapoints.
-				ctx.strokeStyle = 'rgb(0,0,0)';
-				for(var i=0;i<N;i++) {
-					if(labels[i]==1) ctx.fillStyle = 'rgb(100,200,100)';
-					else ctx.fillStyle = 'rgb(200,100,100)';
-					drawCircle(data[i][0]*ss+WIDTH/2, data[i][1]*ss+HEIGHT/2, 5);
-				}
-
-				ctx.fillStyle= 'rgb(0,0,0)';
-				ctx.fillText("Average error: " + avgerr.toPrecision(4), 10, HEIGHT-30);
-				dirty= false;
-		}
-
-		function mouseClick(x, y, shiftPressed){
-
-			// add datapoint at location of click
-			data[N] = [(x-WIDTH/2)/ss, (y-HEIGHT/2)/ss];
-			labels[N] = shiftPressed ? 1 : -1;
-			N += 1;
-
-			retrain();
-		}
-
-		function keyUp(key){
-
-			if(key==82) { // 'r'
-				retrain();
-			}
-
-		}
-
-		function keyDown(key){
-		}
-
-		// UI stuff
-		function refreshTrees(event, ui) {
-			var numTrees = Math.floor(ui.value);
-			$("#treesreport").text("number of trees = " + numTrees);
-			options.numTrees= numTrees;
-			retrain();
-		}
-
-		function refreshDepth(event, ui) {
-			var maxDepth = Math.floor(ui.value);
-			$("#depthreport").text("max depth = " + maxDepth);
-			options.maxDepth = maxDepth;
-			retrain();
-		}
-
-		function refreshTries(event, ui) {
-			var tries = Math.floor(ui.value);
-			$("#triesreport").text("hypotheses / node = " + tries);
-			options.numTries = tries;
-			retrain();
-		}
-
-		$(function() {
-
-				$("#slider1").slider({
-						orientation: "horizontal",
-						slide: refreshTrees,
-						max: 200,
-						min: 1,
-						step: 1,
-						value: 100
-				});
-
-				$("#slider2").slider({
-						orientation: "horizontal",
-						slide: refreshDepth,
-						max: 12,
-						min: 2,
-						step: 1,
-						value: 4
-				});
-
-				$("#slider3").slider({
-						orientation: "horizontal",
-						slide: refreshTries,
-						max: 50,
-						min: 1,
-						step: 1,
-						value: 10
-				});
-
-		});
-	</script>
-	<style type="text/css">
-		canvas{border:1px solid #555;margin-top:10px}
-		body{text-align:center;font-family:Verdana,Helvetica,sans-serif;font-size:12px;padding:0;margin:0}
-		h1{font-size:16px}p{padding-top:0;padding-bottom:0}
-		#dec{width:100%;height:100px;background-color:#F5FAFF;border-bottom:1px solid #E5EAEF;margin-bottom:20px}
-		#optsdiv{width:400px;margin-left:auto;margin-right:auto}
-	</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Random Forests Lab — Interactive Classifier & Tree Inspector</title>
+  <meta name="description" content="Interactive 2D Random Forest laboratory with live decision surfaces, OOB convergence curves, ROC diagnostics, and an interactive decision tree anatomy viewer." />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231c1917'/%3E%3Cline x1='16' y1='7' x2='9' y2='17' stroke='%23e5e0d5' stroke-width='2'/%3E%3Cline x1='16' y1='7' x2='23' y2='17' stroke='%23e5e0d5' stroke-width='2'/%3E%3Cline x1='9' y1='17' x2='6' y2='25' stroke='%23e5e0d5' stroke-width='1.8'/%3E%3Cline x1='9' y1='17' x2='13' y2='25' stroke='%23e5e0d5' stroke-width='1.8'/%3E%3Ccircle cx='16' cy='7' r='3' fill='%23faf8f5'/%3E%3Ccircle cx='9' cy='17' r='2.8' fill='%2314b8a6'/%3E%3Ccircle cx='23' cy='17' r='2.8' fill='%23ea580c'/%3E%3Ccircle cx='6' cy='25' r='2.4' fill='%2314b8a6'/%3E%3Ccircle cx='13' cy='25' r='2.4' fill='%23ea580c'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./styles.css" />
 </head>
+<body>
+  <a class="skip-link" href="#main-workspace">Skip to interactive canvas</a>
 
-<body onLoad="NPGinit(10);">
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 28 28" width="24" height="24" fill="none">
+            <line x1="14" y1="6" x2="8" y2="15" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/>
+            <line x1="14" y1="6" x2="20" y2="15" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/>
+            <line x1="8" y1="15" x2="5" y2="23" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+            <line x1="8" y1="15" x2="11.5" y2="23" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+            <circle cx="14" cy="6" r="2.7" fill="#1c1917" stroke="currentColor" stroke-width="1.5"/>
+            <circle cx="8" cy="15" r="2.5" fill="#0f766e"/>
+            <circle cx="20" cy="15" r="2.5" fill="#c2410c"/>
+            <circle cx="5" cy="23" r="2.2" fill="#0f766e"/>
+            <circle cx="11.5" cy="23" r="2.2" fill="#c2410c"/>
+          </svg>
+        </div>
+        <div>
+          <h1>Random Forests Lab</h1>
+          <p class="subtitle">Zero-dependency ensemble classifier with live diagnostics &amp; tree tracing</p>
+        </div>
+      </div>
 
-<div style="position: absolute; top: 10px; left: 30px;">
-<b>Also check out same GUI<br /> demo with SVMs <a href="http://cs.stanford.edu/~karpathy/svmjs/demo/">here.</a></b><br /><br />
-<b>Also check out same GUI<br /> demo with Neural Networks <a href="http://cs.stanford.edu/~karpathy/svmjs/demo/demonn.html">here.</a></b>
-</div>
+      <nav class="topbar-actions" aria-label="Workspace actions">
+        <button id="btn-retrain" class="btn btn-primary" type="button" title="Retrain forest (shortcut: R)">
+          Retrain <kbd>R</kbd>
+        </button>
+        <button id="btn-export-png" class="btn btn-secondary" type="button">Save PNG</button>
+        <button id="btn-export-json" class="btn btn-secondary" type="button">Export JSON</button>
+        <a class="btn btn-ghost" href="https://github.com/CodedK/Random-Forests" target="_blank" rel="noopener">GitHub</a>
+      </nav>
+    </div>
+  </header>
 
-<div id="dec">
-<br /><h1>Random Forest demo in Javascript</h1>
-<p>
-Find code on <a href="https://github.com/karpathy/forestjs">Github</a> <br />
-Find me on Twitter <a href="https://twitter.com/karpathy">@karpathy</a>
-</p>
-</div>
+  <main id="main-workspace" class="container">
+    <!-- Dataset Preset Bar -->
+    <section class="preset-bar" aria-label="Dataset presets">
+      <div class="preset-group">
+        <span class="micro-label">Dataset</span>
+        <div class="preset-pills" id="dataset-pills" role="group" aria-label="Select dataset preset">
+          <button type="button" class="pill active" data-dataset="moons">Two Moons</button>
+          <button type="button" class="pill" data-dataset="circles">Circles</button>
+          <button type="button" class="pill" data-dataset="xor">XOR</button>
+          <button type="button" class="pill" data-dataset="spirals">Twin Spirals</button>
+          <button type="button" class="pill" data-dataset="diagonal">Diagonal</button>
+          <button type="button" class="pill" data-dataset="clusters">Clusters</button>
+          <button type="button" class="pill" data-dataset="original">Original (13 pts)</button>
+        </div>
+      </div>
 
-<p>
-<b>mouse click</b>: add red data point<br />
-<b>shift + mouse click</b>: add green data point<br />
-<b>'r'</b>: retrain<br />
-</p>
+      <div class="preset-tools">
+        <div class="class-brush" role="group" aria-label="Active point class">
+          <span class="micro-label">Add class</span>
+          <button type="button" id="brush-pos" class="brush-btn active pos" data-label="1">
+            <span class="dot pos"></span> +1
+          </button>
+          <button type="button" id="brush-neg" class="brush-btn neg" data-label="-1">
+            <span class="dot neg"></span> &minus;1
+          </button>
+        </div>
+        <button type="button" id="btn-clear" class="btn btn-quiet">Clear points</button>
+      </div>
+    </section>
 
-<canvas id="NPGcanvas" width="500" height="500">Browser not supported for Canvas. Get a real browser.</canvas><br /><br />
+    <!-- Primary Workspace: Canvas + Controls -->
+    <section class="workspace-grid">
+      <!-- Left: Interactive Decision Boundary Canvas -->
+      <article class="panel canvas-panel">
+        <div class="panel-header">
+          <div>
+            <h2>Decision Surface</h2>
+            <p class="panel-note">
+              Click to add &middot; <kbd>Shift</kbd>+click opposite class &middot; Drag to move &middot; Right-click to remove
+            </p>
+          </div>
+          <div class="segmented" id="surface-mode" role="group" aria-label="Surface visualization mode">
+            <button type="button" class="seg-btn active" data-mode="soft">Soft Prob</button>
+            <button type="button" class="seg-btn" data-mode="hard">Hard</button>
+            <button type="button" class="seg-btn" data-mode="uncertainty">Uncertainty</button>
+            <button type="button" class="seg-btn" data-mode="tree">Tree #k</button>
+          </div>
+        </div>
 
-<div id="optsdiv">
-<div style="width:400px; margin-left: 10px;"><div id="slider1"></div><br/><span id="treesreport">number of trees = 100</span> (set this high for smoother and more regularized final prediction. Higher = always better, but slower.)</div>
-<div style="width:400px; margin-right: 10px;"><div id="slider2"></div><br/><span id="depthreport">max depth = 4</span> (depth of each tree in the forest. Set this higher when more complicated decision boundaries are needed (but runs exponentially slower and can be more prone to overfitting if not enough trees). Usually if you can afford many trees and resources you want to set this higher.)</div>
-<div style="width:400px; margin-right: 10px;"><div id="slider3"></div><br/><span id="triesreport">hypotheses / node = 10</span> (number of random hypotheses considered at each node during training. Setting this too high puts you in danger of overfitting your data because nodes in the forest lose variety.)</div>
-<br />
-<button type="button" onclick="options.type = 1-options.type; retrain();">Toggle type: 1D or 2D decisions.</button>
-<button type="button" onclick="drawSoft= !drawSoft; dirty= true;">Toggle drawing: hard or soft assignment.</button>
+        <div class="canvas-stage">
+          <canvas id="rf-canvas" width="560" height="560" aria-label="2D Random Forest decision surface canvas"></canvas>
+          <div class="color-legend" id="color-legend">
+            <span class="legend-min">P(+1) = 0.0</span>
+            <div class="legend-bar" id="legend-bar"></div>
+            <span class="legend-max">P(+1) = 1.0</span>
+          </div>
+        </div>
 
-<br />
-<p>A bit of explanation: Random forests are a collection of independent trees. Each tree is made up of nodes arranged in tree structure. Every node receives data from the top, and splits it to its 2 children based on some very simple decision (such as if x-coordinate > 3). To get the decision, during training a few random splitting rules are generated at each node and the "best" one is kept.</p>
+        <div class="probe-bar" id="probe-bar" aria-live="polite">
+          <div class="probe-item">
+            <span class="probe-label">Cursor</span>
+            <span class="probe-val mono" id="probe-coord">Hover canvas to inspect</span>
+          </div>
+          <div class="probe-item">
+            <span class="probe-label">P(y = +1)</span>
+            <span class="probe-val mono" id="probe-prob">&mdash;</span>
+          </div>
+          <div class="probe-item">
+            <span class="probe-label">Ensemble Votes</span>
+            <span class="probe-val mono" id="probe-votes">&mdash;</span>
+          </div>
+          <div class="probe-item">
+            <span class="probe-label">Tree #k Path</span>
+            <span class="probe-val mono" id="probe-path">&mdash;</span>
+          </div>
+        </div>
+      </article>
 
-</div>
+      <!-- Right: KPIs & Hyperparameters -->
+      <aside class="sidebar-stack">
+        <!-- KPI Cards -->
+        <div class="kpi-grid" aria-label="Model performance summary">
+          <div class="kpi-card">
+            <span class="kpi-label">Train Accuracy</span>
+            <span class="kpi-value mono" id="kpi-train-acc">&mdash;</span>
+            <span class="kpi-sub mono" id="kpi-points">0 points</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">OOB Accuracy</span>
+            <span class="kpi-value mono" id="kpi-oob-acc">&mdash;</span>
+            <span class="kpi-sub mono" id="kpi-oob-cov">Bagging active</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">ROC AUC</span>
+            <span class="kpi-value mono" id="kpi-auc">&mdash;</span>
+            <span class="kpi-sub mono" id="kpi-f1">F1 &mdash;</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Log-Loss</span>
+            <span class="kpi-value mono" id="kpi-logloss">&mdash;</span>
+            <span class="kpi-sub mono" id="kpi-time">0.0 ms</span>
+          </div>
+        </div>
 
+        <!-- Hyperparameter Control Panel -->
+        <article class="panel controls-panel">
+          <div class="panel-header compact">
+            <h2>Hyperparameters</h2>
+            <span class="badge mono" id="summary-nodes">0 avg nodes</span>
+          </div>
 
+          <div class="control-row">
+            <div class="control-meta">
+              <label for="slider-trees">Trees in forest</label>
+              <output class="mono" id="val-trees">80</output>
+            </div>
+            <input id="slider-trees" type="range" min="1" max="200" step="1" value="80" />
+          </div>
+
+          <div class="control-row">
+            <div class="control-meta">
+              <label for="slider-depth">Max tree depth</label>
+              <output class="mono" id="val-depth">5</output>
+            </div>
+            <input id="slider-depth" type="range" min="1" max="10" step="1" value="5" />
+          </div>
+
+          <div class="control-row">
+            <div class="control-meta">
+              <label for="slider-tries">Hypotheses per node</label>
+              <output class="mono" id="val-tries">12</output>
+            </div>
+            <input id="slider-tries" type="range" min="1" max="50" step="1" value="12" />
+          </div>
+
+          <div class="control-row">
+            <div class="control-meta">
+              <label for="slider-leaf">Min samples per leaf</label>
+              <output class="mono" id="val-leaf">1</output>
+            </div>
+            <input id="slider-leaf" type="range" min="1" max="10" step="1" value="1" />
+          </div>
+
+          <div class="control-row" id="noise-control-row">
+            <div class="control-meta">
+              <label for="slider-noise">Dataset noise (&sigma;)</label>
+              <output class="mono" id="val-noise">0.30</output>
+            </div>
+            <input id="slider-noise" type="range" min="0" max="0.60" step="0.02" value="0.30" />
+          </div>
+
+          <div class="toggle-grid">
+            <div class="toggle-block">
+              <span class="micro-label">Split geometry</span>
+              <div class="segmented full" id="split-type" role="group" aria-label="Split geometry">
+                <button type="button" class="seg-btn" data-type="0">1D Axis</button>
+                <button type="button" class="seg-btn active" data-type="1">2D Oblique</button>
+              </div>
+            </div>
+
+            <div class="toggle-block">
+              <span class="micro-label">Impurity criterion</span>
+              <div class="segmented full" id="criterion-mode" role="group" aria-label="Impurity criterion">
+                <button type="button" class="seg-btn active" data-criterion="entropy">Entropy</button>
+                <button type="button" class="seg-btn" data-criterion="gini">Gini</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="checkbox-row">
+            <label class="check-label">
+              <input type="checkbox" id="chk-bootstrap" checked />
+              <span>Bootstrap bagging (enables OOB error)</span>
+            </label>
+            <label class="check-label">
+              <input type="checkbox" id="chk-splits" />
+              <span>Overlay Tree #k split lines on canvas</span>
+            </label>
+            <label class="check-label">
+              <input type="checkbox" id="chk-isoline" checked />
+              <span>Draw P = 0.5 boundary contour</span>
+            </label>
+          </div>
+
+          <div class="seed-row">
+            <label class="check-label">
+              <input type="checkbox" id="chk-seed" checked />
+              <span>Fixed seed</span>
+            </label>
+            <div class="seed-inputs">
+              <input type="number" id="input-seed" class="mono" value="42" min="1" max="999999" aria-label="Random seed" />
+              <button type="button" id="btn-roll-seed" class="btn btn-quiet">New seed</button>
+            </div>
+          </div>
+        </article>
+      </aside>
+    </section>
+
+    <!-- Live Analytics Row: Convergence, ROC + Confusion Matrix, Feature Importance + Votes -->
+    <section class="analytics-grid" aria-label="Live training diagnostics">
+      <article class="panel chart-panel">
+        <div class="panel-header compact">
+          <div>
+            <h2>Ensemble Convergence Curve</h2>
+            <p class="panel-note">Train vs. Out-of-Bag error as trees accumulate</p>
+          </div>
+          <div class="inline-legend">
+            <span><i class="swatch teal"></i>Train</span>
+            <span><i class="swatch rust"></i>OOB</span>
+          </div>
+        </div>
+        <div id="chart-convergence" class="svg-slot"></div>
+      </article>
+
+      <article class="panel chart-panel">
+        <div class="panel-header compact">
+          <div>
+            <h2>ROC Curve &amp; Confusion Matrix</h2>
+            <p class="panel-note">Ranking separation and threshold counts at p = 0.5</p>
+          </div>
+          <span class="badge mono" id="badge-auc">AUC 0.000</span>
+        </div>
+        <div class="roc-matrix-split">
+          <div id="chart-roc" class="svg-slot"></div>
+          <div class="confusion-box" id="confusion-box">
+            <div class="cm-header">Predicted</div>
+            <div class="cm-grid">
+              <div class="cm-axis"></div>
+              <div class="cm-col mono">+1</div>
+              <div class="cm-col mono">&minus;1</div>
+
+              <div class="cm-row mono">+1</div>
+              <div class="cm-cell good"><span class="cm-tag">TP</span><strong class="mono" id="cm-tp">0</strong></div>
+              <div class="cm-cell bad"><span class="cm-tag">FN</span><strong class="mono" id="cm-fn">0</strong></div>
+
+              <div class="cm-row mono">&minus;1</div>
+              <div class="cm-cell bad"><span class="cm-tag">FP</span><strong class="mono" id="cm-fp">0</strong></div>
+              <div class="cm-cell good"><span class="cm-tag">TN</span><strong class="mono" id="cm-tn">0</strong></div>
+            </div>
+            <div class="cm-metrics mono">
+              <span>Prec <strong id="cm-prec">0%</strong></span>
+              <span>Rec <strong id="cm-rec">0%</strong></span>
+              <span>Brier <strong id="cm-brier">0.00</strong></span>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <article class="panel chart-panel">
+        <div class="panel-header compact">
+          <div>
+            <h2>Feature Importance &amp; Tree Votes</h2>
+            <p class="panel-note">Mean impurity decrease (MDI) &amp; per-tree probability spread</p>
+          </div>
+        </div>
+        <div class="imp-vote-stack">
+          <div id="chart-importance" class="svg-slot"></div>
+          <div class="divider-line"></div>
+          <div class="subchart-head">
+            <span class="micro-label" id="vote-hist-title">Tree vote distribution (hover canvas to probe)</span>
+            <span class="mono micro-val" id="vote-hist-std"></span>
+          </div>
+          <div id="chart-votes" class="svg-slot"></div>
+        </div>
+      </article>
+    </section>
+
+    <!-- Full-Width Interactive Decision Tree Inspector -->
+    <section class="panel tree-panel" aria-label="Decision tree anatomy inspector">
+      <div class="panel-header">
+        <div>
+          <h2>Decision Tree Anatomy Inspector</h2>
+          <p class="panel-note">
+            Inspect any individual tree in the ensemble. Hover the 2D canvas above to trace the live root-to-leaf decision path.
+          </p>
+        </div>
+        <div class="tree-nav">
+          <button type="button" id="tree-prev" class="btn btn-secondary" aria-label="Previous tree">&larr;</button>
+          <span class="tree-counter mono" id="tree-counter">Tree #1 / 80</span>
+          <button type="button" id="tree-next" class="btn btn-secondary" aria-label="Next tree">&rarr;</button>
+          <span class="badge mono" id="tree-stats">depth 0 &middot; 0 leaves</span>
+        </div>
+      </div>
+
+      <div class="tree-viewport" id="tree-viewport">
+        <div id="chart-tree" class="tree-svg-host"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-inner">
+      <span><strong>Random-Forests</strong> &middot; MIT License &middot; Pure vanilla JS (<code>lib/randomforest.js</code>)</span>
+      <span>Inspired by Andrej Karpathy's original <code>forestjs</code> concept; expanded with bagging, OOB error, oblique splits, metrics, and interactive diagnostics.</span>
+    </div>
+  </footer>
+
+  <script src="../lib/randomforest.js"></script>
+  <script src="./app.js"></script>
 </body>
 </html>
